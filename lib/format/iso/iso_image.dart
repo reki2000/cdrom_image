@@ -18,8 +18,9 @@ Future<FileImage> openIso(DiscSource source) async {
       [Extent(0, sectors, file, 0, cooked: cooked)]);
 }
 
-// raw images start with the sync pattern. cooked ones have "CD001" at
-// sector 16, or are an .iso whose size is a multiple of 2048 without sync
+// raw images start with the sync pattern or have a size that is a multiple of
+// 2352 (and not 2048). cooked ones have "CD001" at sector 16, or are an
+// .iso without sync.
 Future<bool> _isCooked(DiscFile file, int length, String name) async {
   // a size which is a multiple of 2352 but not of 2048 is a raw image
   if (length % FileImage.sectorSize == 0 &&
@@ -38,6 +39,5 @@ Future<bool> _isCooked(DiscFile file, int length, String name) async {
       String.fromCharCodes(await file.read(pvd, 5)) == "CD001") {
     return true;
   }
-  return name.toLowerCase().endsWith(".iso") &&
-      length % FileImage.cookedSectorSize == 0;
+  return name.toLowerCase().endsWith(".iso");
 }

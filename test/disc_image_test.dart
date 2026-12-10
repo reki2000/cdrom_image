@@ -85,6 +85,25 @@ void main() {
       expect(s.sublist(16, 16 + 2048).every((b) => b == 3), true);
     });
 
+    test('.iso with trailing partial sector is cooked and zero-padded at EOF',
+        () async {
+      // 2 full 2048-byte sectors + 288 trailing bytes (not a multiple of 2048 or 2352)
+      final data = Uint8List(2 * 2048 + 288);
+      data.fillRange(0, 2048, 0x11);
+      data.fillRange(2048, 4096, 0x22);
+      data.fillRange(4096, 4096 + 288, 0x33);
+      final image = await insert("partial.iso", {"partial.iso": data});
+      expect(image.totalSectors, 3);
+
+      final s0 = await read(image, 0);
+      expect(s0.sublist(0, 12), FileImage.sync);
+      expect(s0.sublist(16, 16 + 2048).every((b) => b == 0x11), true);
+
+      final s2 = await read(image, 2);
+      expect(s2.sublist(16, 16 + 288).every((b) => b == 0x33), true);
+      expect(s2.sublist(16 + 288, 16 + 2048).every((b) => b == 0), true);
+    });
+
   });
 
   group('DiscImage', () {
